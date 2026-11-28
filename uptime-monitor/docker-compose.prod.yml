@@ -1,0 +1,18 @@
+services:
+  db:
+    restart: unless-stopped
+
+  api-blue:
+    restart: unless-stopped
+    init: true
+
+  api-green:
+    restart: unless-stopped
+    init: true
+
+  worker:
+    restart: unless-stopped
+    init: true
+
+  nginx:
+    restart: unless-stopped

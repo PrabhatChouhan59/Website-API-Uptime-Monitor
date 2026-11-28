@@ -1,0 +1,102 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-uptime_monitor}
+      POSTGRES_USER: ${POSTGRES_USER:-monitor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-monitor} -d ${POSTGRES_DB:-uptime_monitor}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - uptime-network
+
+  migrate:
+    image: ${APP_IMAGE:-uptime-monitor:local}
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    environment: &app-environment
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-monitor}:${POSTGRES_PASSWORD:-local-only-password}@db:5432/${POSTGRES_DB:-uptime_monitor}
+      WORKER_TICK_SECONDS: ${WORKER_TICK_SECONDS:-10}
+      REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-10}
+      CHECK_CONCURRENCY: ${CHECK_CONCURRENCY:-10}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - uptime-network
+    profiles: ["tools"]
+
+  api-blue:
+    image: ${APP_IMAGE:-uptime-monitor:local}
+    build: .
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: *app-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+      start_period: 10s
+    networks:
+      - uptime-network
+
+  api-green:
+    image: ${APP_IMAGE:-uptime-monitor:local}
+    build: .
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: *app-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+      start_period: 10s
+    networks:
+      - uptime-network
+    profiles: ["standby"]
+
+  worker:
+    image: ${APP_IMAGE:-uptime-monitor:local}
+    build: .
+    command: ["python", "-m", "app.worker"]
+    environment: *app-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - uptime-network
+
+  nginx:
+    image: nginx:stable-alpine
+    container_name: uptime-monitor-nginx
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx:/etc/nginx/monitor:ro
+    depends_on:
+      api-blue:
+        condition: service_healthy
+    networks:
+      - uptime-network
+
+volumes:
+  postgres_data:
+
+networks:
+  uptime-network:
+    driver: bridge

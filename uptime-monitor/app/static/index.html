@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A simple dashboard for monitoring website and API availability.">
+  <title>Uptime Monitor</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">SERVICE HEALTH</p>
+        <h1>Uptime Monitor</h1>
+        <p class="subtitle">Keep an eye on your websites and APIs.</p>
+      </div>
+      <span class="live-indicator"><span></span> Live dashboard</span>
+    </header>
+
+    <section class="metrics-grid" aria-label="Monitoring summary">
+      <article class="metric-card">
+        <p>Total monitors</p>
+        <strong id="total-monitors">—</strong>
+      </article>
+      <article class="metric-card">
+        <p>Operational</p>
+        <strong id="up-monitors" class="text-up">—</strong>
+      </article>
+      <article class="metric-card">
+        <p>Down</p>
+        <strong id="down-monitors" class="text-down">—</strong>
+      </article>
+      <article class="metric-card">
+        <p>24-hour uptime</p>
+        <strong id="uptime-rate">—</strong>
+      </article>
+    </section>
+
+    <section class="panel add-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">NEW CHECK</p>
+          <h2>Add an endpoint</h2>
+        </div>
+      </div>
+      <form id="monitor-form" class="monitor-form">
+        <label>
+          Name
+          <input id="monitor-name" name="name" type="text" maxlength="100" placeholder="Production API" required>
+        </label>
+        <label class="url-field">
+          URL
+          <input id="monitor-url" name="url" type="url" placeholder="https://example.com/health" required>
+        </label>
+        <label>
+          Interval
+          <select id="monitor-interval" name="check_interval_seconds">
+            <option value="30">30 seconds</option>
+            <option value="60" selected>1 minute</option>
+            <option value="120">2 minutes</option>
+            <option value="300">5 minutes</option>
+            <option value="900">15 minutes</option>
+          </select>
+        </label>
+        <button type="submit" class="primary-button">Add monitor</button>
+      </form>
+      <p id="form-message" class="message" role="status"></p>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading monitor-heading">
+        <div>
+          <p class="eyebrow">YOUR ENDPOINTS</p>
+          <h2>Monitors</h2>
+        </div>
+        <button id="refresh-button" class="quiet-button" type="button">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Status</th>
+              <th>Response</th>
+              <th>Last checked</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="monitor-list">
+            <tr><td colspan="5" class="empty-state">Loading monitors…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="history-panel" class="panel history-panel" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">RECENT ACTIVITY</p>
+          <h2 id="history-title">Check history</h2>
+        </div>
+        <button id="close-history" class="quiet-button" type="button">Close</button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+
+    <footer>
+      <span>Website &amp; API Uptime Monitor</span>
+      <a href="/docs" target="_blank" rel="noreferrer">API documentation</a>
+    </footer>
+  </main>
+  <script src="/static/dashboard.js" defer></script>
+</body>
+</html>
